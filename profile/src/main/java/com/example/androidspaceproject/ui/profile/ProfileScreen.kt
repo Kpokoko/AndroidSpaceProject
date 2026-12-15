@@ -27,13 +27,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(onEdit: () -> Unit, viewModel: ProfileViewModel = viewModel()) {
+fun ProfileScreen(onEdit: () -> Unit, viewModel: ProfileViewModel) {
     val profile by viewModel.profile.collectAsState()
     val downloading by viewModel.downloading.collectAsState()
     val context = LocalContext.current

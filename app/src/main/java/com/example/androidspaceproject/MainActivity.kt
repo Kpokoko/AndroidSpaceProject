@@ -10,6 +10,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -34,16 +36,17 @@ class MainActivity : ComponentActivity() {
         RetrofitInstance.init(applicationContext)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val profileViewModelFactory = (application as SpaceApplication).appContainer.profileViewModelFactory
         setContent {
             AndroidSpaceProjectTheme {
-                MainAppScreen()
+                MainAppScreen(profileViewModelFactory)
             }
         }
     }
 }
 
 @Composable
-fun MainAppScreen() {
+fun MainAppScreen(profileViewModelFactory: ViewModelProvider.Factory) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -64,10 +67,16 @@ fun MainAppScreen() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(BottomBarScreen.Profile.route) {
-                ProfileScreen(onEdit = { navController.navigate(Screen.EditProfile.route) })
+                ProfileScreen(
+                    onEdit = { navController.navigate(Screen.EditProfile.route) },
+                    viewModel = viewModel(factory = profileViewModelFactory)
+                )
             }
             composable(Screen.EditProfile.route) {
-                EditProfileScreen(onBack = { navController.popBackStack() })
+                EditProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = viewModel(factory = profileViewModelFactory)
+                )
             }
             composable(Screen.Settings.route) {
                 SettingsScreen(

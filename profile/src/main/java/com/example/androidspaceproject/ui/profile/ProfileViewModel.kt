@@ -1,14 +1,13 @@
 package com.example.androidspaceproject.ui.profile
 
-import android.app.Application
 import android.util.Patterns
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.androidspaceproject.SpaceApplication
-import com.example.androidspaceproject.notifications.ClassReminder
 import com.example.androidspaceproject.domain.profile.Profile
+import com.example.androidspaceproject.domain.profile.ProfileRepository
 import com.example.androidspaceproject.domain.profile.ResumeDocument
 import com.example.androidspaceproject.domain.profile.ResumeDownloadException
+import com.example.androidspaceproject.notifications.ClassReminder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,9 +31,10 @@ data class EditProfileState(
         }
 }
 
-class ProfileViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = (application as SpaceApplication).appContainer.profileRepository
-    private val reminder = ClassReminder(application)
+class ProfileViewModel(
+    private val repository: ProfileRepository,
+    private val reminder: ClassReminder
+) : ViewModel() {
     val profile = repository.profile.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Profile())
     private val _editState = MutableStateFlow(EditProfileState())
     val editState = _editState.asStateFlow()

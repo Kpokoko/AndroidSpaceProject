@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidspaceproject.notifications.ClassReminder
 import java.io.File
 import java.util.Calendar
@@ -37,7 +36,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel = viewModel()) {
+fun EditProfileScreen(onBack: () -> Unit, viewModel: ProfileViewModel) {
     val state by viewModel.editState.collectAsState()
     val context = LocalContext.current
     val reminder = remember(context) { ClassReminder(context) }

@@ -14,9 +14,13 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.example.androidspaceproject.MainActivity
-import com.example.androidspaceproject.R
+import com.example.androidspaceproject.profile.R
 import java.util.Calendar
+
+private fun Context.appLaunchIntent(): Intent? {
+    val component = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return null
+    return Intent().setComponent(component)
+}
 
 class ClassReminder(private val context: Context) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
@@ -46,10 +50,12 @@ class ClassReminder(private val context: Context) {
         val pendingIntent = PendingIntent.getBroadcast(
             context, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val showReminder = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val showReminder = context.appLaunchIntent()?.let { launchIntent ->
+            PendingIntent.getActivity(
+                context, 0, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
         alarms.setAlarmClock(AlarmManager.AlarmClockInfo(timeMillis, showReminder), pendingIntent)
         Log.i(TAG, "Scheduled for $timeMillis; now=${System.currentTimeMillis()}")
     }
@@ -91,13 +97,12 @@ class ClassReminderReceiver : BroadcastReceiver() {
             Log.w(ClassReminder.TAG, "Notification blocked by permission or channel settings")
             return
         }
-        val openApp = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val openApp = context.appLaunchIntent()?.let { launchIntent ->
+            PendingIntent.getActivity(
+                context, 0, launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
         val name = intent.getStringExtra(ClassReminder.EXTRA_NAME).orEmpty()
         val notification = NotificationCompat.Builder(context, ClassReminder.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_class_reminder)
