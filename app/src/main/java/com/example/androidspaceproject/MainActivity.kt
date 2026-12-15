@@ -16,6 +16,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.androidspaceproject.ui.detail.LaunchDetailViewModel
+import com.example.androidspaceproject.ui.favorites.FavoritesViewModel
+import com.example.androidspaceproject.ui.launches.LaunchesListViewModel
 import com.example.androidspaceproject.data.api.RetrofitInstance
 import com.example.androidspaceproject.ui.detail.LaunchDetailScreen
 import com.example.androidspaceproject.ui.favorites.FavoritesScreen
@@ -28,20 +35,35 @@ import com.example.androidspaceproject.ui.theme.AndroidSpaceProjectTheme
 import com.example.androidspaceproject.ui.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
+    private val factory: ViewModelProvider.Factory by lazy {
+        val container = (application as SpaceApplication).appContainer
+        viewModelFactory {
+            initializer {
+                LaunchesListViewModel(
+                    container.launchesRepository,
+                    container.filterPreferences.filters,
+                    container.filterCache
+                )
+            }
+            initializer { LaunchDetailViewModel(container.launchesRepository) }
+            initializer { FavoritesViewModel(container.manageFavorites) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         RetrofitInstance.init(applicationContext)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             AndroidSpaceProjectTheme {
-                MainAppScreen()
+                MainAppScreen(factory)
             }
         }
     }
 }
 
 @Composable
-fun MainAppScreen() {
+private fun MainAppScreen(factory: ViewModelProvider.Factory) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -71,6 +93,7 @@ fun MainAppScreen() {
 
             composable(BottomBarScreen.Launches.route) {
                 LaunchesListScreen(
+                    viewModel = viewModel(factory = factory),
                     onLaunchClick = { launchId ->
                         navController.navigate(Screen.Detail.createRoute(launchId))
                     },
@@ -81,7 +104,7 @@ fun MainAppScreen() {
             }
 
             composable(BottomBarScreen.Favorites.route) {
-                FavoritesScreen()
+                FavoritesScreen(viewModel = viewModel(factory = factory))
             }
 
             composable(
@@ -90,6 +113,8 @@ fun MainAppScreen() {
             ) { backStackEntry ->
                 val launchId = backStackEntry.arguments?.getString("launchId") ?: ""
                 LaunchDetailScreen(
+                    viewModel = viewModel(factory = factory),
+                    favoritesViewModel = viewModel(factory = factory),
                     launchId = launchId,
                     onBackClick = { navController.popBackStack() }
                 )

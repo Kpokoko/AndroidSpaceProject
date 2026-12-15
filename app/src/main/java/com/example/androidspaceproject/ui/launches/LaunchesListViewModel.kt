@@ -1,17 +1,15 @@
 
 package com.example.androidspaceproject.ui.launches
 
-import android.app.Application
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.androidspaceproject.SpaceApplication
-import com.example.androidspaceproject.data.api.RetrofitInstance
 import com.example.androidspaceproject.data.model.Launch
-import com.example.androidspaceproject.data.preferences.FilterPreferences
+import com.example.androidspaceproject.data.preferences.FilterCache
 import com.example.androidspaceproject.data.preferences.LaunchFilters
 import com.example.androidspaceproject.data.repository.LaunchesRepository
-import com.example.androidspaceproject.data.repository.LaunchesRepositoryImpl
+import com.example.androidspaceproject.ui.coroutineErrorHandler
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,28 +22,35 @@ data class LaunchesUiState(
     val searchQuery: String = "",
     val activeFilters: LaunchFilters = LaunchFilters(),
     val error: String? = null
-)
+) {
+    val activeFilterCount: Int
+        get() = with(activeFilters) {
+            listOf(status, rocket, provider).count { it.isNotBlank() }
+        }
+}
 
 class LaunchesListViewModel(
-    application: Application
-) : AndroidViewModel(application) {
-    private val appContainer =
-        (application as SpaceApplication).appContainer
-
-    private val repository: LaunchesRepository =
-        LaunchesRepositoryImpl(RetrofitInstance.api)
-
-    private val preferences = appContainer.filterPreferences
-    private val filterCache = appContainer.filterCache
+    private val repository: LaunchesRepository,
+    private val filters: Flow<LaunchFilters>,
+    private val filterCache: FilterCache
+) : ViewModel() {
 
     private var allLaunches: List<LaunchUiModel> = emptyList()
 
     private val _uiState = MutableStateFlow(
-        LaunchesUiState(isLoading = true)
+        LaunchesUiState(isLoading = true, activeFilters = filterCache.filters.value)
     )
 
     val uiState: StateFlow<LaunchesUiState> =
         _uiState.asStateFlow()
+
+    private val loadErrorHandler = coroutineErrorHandler("Ошибка загрузки данных") { message ->
+        _uiState.value = _uiState.value.copy(isLoading = false, error = message)
+    }
+
+    private val filterErrorHandler = coroutineErrorHandler("Ошибка загрузки фильтров") { message ->
+        _uiState.value = _uiState.value.copy(error = message)
+    }
 
     init {
         observeFilters()
@@ -67,8 +72,8 @@ class LaunchesListViewModel(
     }
 
     private fun observeFilters() {
-        viewModelScope.launch {
-            preferences.filters.collectLatest { filters ->
+        viewModelScope.launch(filterErrorHandler) {
+            filters.collectLatest { filters ->
                 filterCache.update(filters)
 
                 _uiState.value = _uiState.value.copy(
@@ -81,36 +86,12 @@ class LaunchesListViewModel(
     }
 
     private fun loadLaunches() {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                error = null
-            )
-
-            try {
-                repository.getLaunches().collectLatest { launches ->
-
-                    Log.d(
-                        "LaunchAPI",
-                        "Получено запусков: ${launches.size}"
-                    )
-
-                    allLaunches = launches.map { it.toUiModel() }
-
-                    applyFilters()
-
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = null
-                    )
-                }
-            } catch (e: Exception) {
-                Log.e("LaunchAPI", "ОШИБКА", e)
-
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    error = e.message ?: "Ошибка загрузки данных"
-                )
+        viewModelScope.launch(loadErrorHandler) {
+            repository.getLaunches().collectLatest { launches ->
+                Log.d("LaunchAPI", "Получено запусков: ${launches.size}")
+                allLaunches = launches.map { it.toUiModel() }
+                applyFilters()
+                _uiState.value = _uiState.value.copy(isLoading = false)
             }
         }
     }

@@ -24,13 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.androidspaceproject.data.local.FavoriteLaunchEntity
+import com.example.androidspaceproject.domain.model.FavoriteLaunch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
-    viewModel: FavoritesViewModel = viewModel()
+    viewModel: FavoritesViewModel
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
 
@@ -107,7 +106,7 @@ private fun EmptyFavorites(
 
 @Composable
 private fun FavoriteLaunchCard(
-    launch: FavoriteLaunchEntity
+    launch: FavoriteLaunch
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()

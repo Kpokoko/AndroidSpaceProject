@@ -36,9 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.androidspaceproject.data.local.FavoriteLaunchEntity
 import com.example.androidspaceproject.data.model.Launch
 import com.example.androidspaceproject.ui.favorites.FavoritesViewModel
 
@@ -47,8 +45,8 @@ import com.example.androidspaceproject.ui.favorites.FavoritesViewModel
 fun LaunchDetailScreen(
     launchId: String,
     onBackClick: () -> Unit,
-    viewModel: LaunchDetailViewModel = viewModel(),
-    favoritesViewModel: FavoritesViewModel = viewModel()
+    viewModel: LaunchDetailViewModel,
+    favoritesViewModel: FavoritesViewModel
 ) {
     LaunchedEffect(launchId) {
         viewModel.loadLaunch(launchId)
@@ -69,20 +67,7 @@ fun LaunchDetailScreen(
                     val saved = isFavorite
                     if (launch != null && saved != null) {
                         IconButton(onClick = {
-                            val favorite = FavoriteLaunchEntity(
-                                id = launch.id,
-                                name = launch.name,
-                                providerName = launch.launchServiceProvider.name,
-                                statusName = launch.status.name,
-                                rocketName = launch.rocket.configuration.name,
-                                padName = launch.pad.name,
-                                date = launch.net.replace("T", " ").replace("Z", " UTC")
-                            )
-                            if (saved) {
-                                favoritesViewModel.removeFavorite(favorite)
-                            } else {
-                                favoritesViewModel.addFavorite(favorite)
-                            }
+                            favoritesViewModel.setFavorite(launch, !saved)
                         }) {
                             Icon(
                                 imageVector = if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,

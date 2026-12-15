@@ -2,9 +2,15 @@ package com.example.androidspaceproject.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.androidspaceproject.data.api.RetrofitInstance
 import com.example.androidspaceproject.data.local.AppDatabase
 import com.example.androidspaceproject.data.preferences.FilterCache
 import com.example.androidspaceproject.data.preferences.FilterPreferences
+import com.example.androidspaceproject.data.repository.FavoritesRepositoryImpl
+import com.example.androidspaceproject.data.repository.LaunchesRepository
+import com.example.androidspaceproject.data.repository.LaunchesRepositoryImpl
+import com.example.androidspaceproject.domain.repository.FavoritesRepository
+import com.example.androidspaceproject.domain.usecase.ManageFavoritesUseCase
 
 class AppContainer(context: Context) {
 
@@ -12,7 +18,7 @@ class AppContainer(context: Context) {
 
     val filterCache = FilterCache()
 
-    val database: AppDatabase by lazy {
+    private val database: AppDatabase by lazy {
         Room.databaseBuilder(
             context,
             AppDatabase::class.java,
@@ -20,7 +26,15 @@ class AppContainer(context: Context) {
         ).build()
     }
 
-    val favoriteLaunchDao by lazy {
-        database.favoriteLaunchDao()
+    val launchesRepository: LaunchesRepository by lazy {
+        LaunchesRepositoryImpl(RetrofitInstance.api)
+    }
+
+    private val favoritesRepository: FavoritesRepository by lazy {
+        FavoritesRepositoryImpl(database.favoriteLaunchDao())
+    }
+
+    val manageFavorites: ManageFavoritesUseCase by lazy {
+        ManageFavoritesUseCase(favoritesRepository)
     }
 }
