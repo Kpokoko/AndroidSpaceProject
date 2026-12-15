@@ -29,11 +29,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidspaceproject.R
 import com.example.androidspaceproject.data.model.Launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,7 +42,7 @@ import com.example.androidspaceproject.data.model.Launch
 fun LaunchDetailScreen(
     launchId: String,
     onBackClick: () -> Unit,
-    viewModel: LaunchDetailViewModel = viewModel()
+    viewModel: LaunchDetailViewModel
 ) {
     LaunchedEffect(launchId) {
         viewModel.loadLaunch(launchId)
@@ -93,6 +94,14 @@ fun LaunchDetailContentConstraintLayout(
     launch: Launch
 ) {
     val scrollState = rememberScrollState()
+    val providerName = launch.launchServiceProvider?.name
+        ?: stringResource(R.string.unknown_launch_provider)
+    val configuration = launch.rocket?.configuration
+    val rocketName = configuration?.fullName?.takeIf { it.isNotBlank() }
+        ?: configuration?.name
+        ?: stringResource(R.string.unknown_rocket)
+    val pad = launch.pad
+    val padName = pad?.name ?: stringResource(R.string.unknown_launch_pad)
 
     Column(
         modifier = Modifier
@@ -130,8 +139,8 @@ fun LaunchDetailContentConstraintLayout(
                 ) = createRefs()
 
                 Text(
-                    text = launch.launchServiceProvider.name +
-                            (launch.launchServiceProvider.countryCode?.let { " ($it)" } ?: ""),
+                    text = providerName +
+                            (launch.launchServiceProvider?.countryCode?.let { " ($it)" } ?: ""),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -214,7 +223,7 @@ fun LaunchDetailContentConstraintLayout(
                     )
 
                     Text(
-                        text = launch.mission.description,
+                        text = launch.mission.description.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.constrainAs(missionDescRef) {
                             top.linkTo(missionTitleRef.bottom, margin = 4.dp)
@@ -225,7 +234,7 @@ fun LaunchDetailContentConstraintLayout(
                     )
 
                     Text(
-                        text = "Тип: ${launch.mission.type}" +
+                        text = "Тип: ${launch.mission.type.orEmpty()}" +
                                 (launch.mission.orbit?.let { " • Орбита: ${it.name}" } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,7 +269,8 @@ fun LaunchDetailContentConstraintLayout(
                 )
 
                 Text(
-                    text = "Ракета: ${launch.rocket.configuration.fullName} (${launch.rocket.configuration.family})",
+                    text = "Ракета: $rocketName" +
+                            configuration?.family?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.constrainAs(rocketRef) {
                         top.linkTo(specsTitleRef.bottom, margin = 4.dp)
@@ -271,8 +281,13 @@ fun LaunchDetailContentConstraintLayout(
                 )
 
                 Text(
-                    text = "Площадка: ${launch.pad.name}, ${launch.pad.locationName}" +
-                            if (launch.pad.latitude != null && launch.pad.longitude != null) " (${launch.pad.latitude}, ${launch.pad.longitude})" else "",
+                    text = buildString {
+                        append("Площадка: $padName")
+                        pad?.location?.name?.let { append(", $it") }
+                        if (pad?.latitude != null && pad.longitude != null) {
+                            append(" (${pad.latitude}, ${pad.longitude})")
+                        }
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.constrainAs(padRef) {

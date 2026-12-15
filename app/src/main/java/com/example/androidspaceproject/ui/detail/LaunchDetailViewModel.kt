@@ -1,16 +1,13 @@
 package com.example.androidspaceproject.ui.detail
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.androidspaceproject.data.api.RetrofitInstance
 import com.example.androidspaceproject.data.model.Launch
 import com.example.androidspaceproject.data.repository.LaunchesRepository
-import com.example.androidspaceproject.data.repository.LaunchesRepositoryImpl
+import com.example.androidspaceproject.ui.launchRequest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 data class LaunchDetailUiState(
     val isLoading: Boolean = false,
@@ -19,42 +16,24 @@ data class LaunchDetailUiState(
 )
 
 class LaunchDetailViewModel(
-    private val repository: LaunchesRepository = LaunchesRepositoryImpl(RetrofitInstance.api)
+    private val repository: LaunchesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LaunchDetailUiState(isLoading = true))
     val uiState: StateFlow<LaunchDetailUiState> = _uiState.asStateFlow()
+    private var launchJob: Job? = null
 
     fun loadLaunch(id: String) {
-
-        viewModelScope.launch {
-            try {
-
-                repository.getLaunchById(id).collect { launch ->
-                    Log.d(
-                        "LaunchAPI",
-                        "DETAIL: ответ получен, launch=${launch?.name}"
-                    )
-
-                    _uiState.value = LaunchDetailUiState(
-                        isLoading = false,
-                        launch = launch,
-                        error = if (launch == null) {
-                            "Запуск с Id $id не найден"
-                        } else {
-                            null
-                        }
-                    )
-
-                    Log.d("LaunchAPI", "DETAIL: state обновлён")
-                }
-            } catch (e: Exception) {
-                Log.e("LaunchAPI", "DETAIL: ошибка", e)
-
+        launchJob?.cancel()
+        _uiState.value = LaunchDetailUiState(isLoading = true)
+        launchJob = launchRequest(
+            fallbackMessage = "Ошибка загрузки запуска",
+            onError = { message -> _uiState.value = LaunchDetailUiState(error = message) }
+        ) {
+            repository.getLaunchById(id).collect { launch ->
                 _uiState.value = LaunchDetailUiState(
-                    isLoading = false,
-                    launch = null,
-                    error = e.message ?: "Ошибка загрузки запуска"
+                    launch = launch,
+                    error = if (launch == null) "Запуск с Id $id не найден" else null
                 )
             }
         }

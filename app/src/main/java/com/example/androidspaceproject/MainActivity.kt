@@ -10,13 +10,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.androidspaceproject.data.api.RetrofitInstance
 import com.example.androidspaceproject.ui.detail.LaunchDetailScreen
 import com.example.androidspaceproject.ui.favorites.FavoritesScreen
 import com.example.androidspaceproject.ui.launches.LaunchesListScreen
@@ -28,19 +29,19 @@ import com.example.androidspaceproject.ui.theme.AndroidSpaceProjectTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        RetrofitInstance.init(applicationContext)
         super.onCreate(savedInstanceState)
+        val viewModelFactory = (application as SpaceApplication).launchesViewModelFactory
         enableEdgeToEdge()
         setContent {
             AndroidSpaceProjectTheme {
-                MainAppScreen()
+                MainAppScreen(viewModelFactory)
             }
         }
     }
 }
 
 @Composable
-fun MainAppScreen() {
+fun MainAppScreen(viewModelFactory: ViewModelProvider.Factory) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -64,7 +65,8 @@ fun MainAppScreen() {
                 LaunchesListScreen(
                     onLaunchClick = { launchId ->
                         navController.navigate(Screen.Detail.createRoute(launchId))
-                    }
+                    },
+                    viewModel = viewModel(factory = viewModelFactory)
                 )
             }
 
@@ -79,7 +81,8 @@ fun MainAppScreen() {
                 val launchId = backStackEntry.arguments?.getString("launchId") ?: ""
                 LaunchDetailScreen(
                     launchId = launchId,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    viewModel = viewModel(factory = viewModelFactory)
                 )
             }
         }

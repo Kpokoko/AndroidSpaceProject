@@ -5,14 +5,14 @@ data class Launch(
     val name: String,
     val status: LaunchStatus,
     val net: String,
-    val launchServiceProvider: LaunchServiceProvider,
-    val rocket: Rocket,
+    val launchServiceProvider: LaunchServiceProvider?,
+    val rocket: Rocket?,
     val mission: Mission?,
-    val pad: Pad,
+    val pad: Pad?,
     val image: String? = null,
     val probability: Int? = null,
     val failreason: String? = null,
-    val webcastLive: Boolean = false
+    val webcastLive: Boolean? = null
 )
 
 data class LaunchStatus(
@@ -24,22 +24,22 @@ data class LaunchStatus(
 
 data class LaunchServiceProvider(
     val id: Int,
-    val name: String,
+    val name: String?,
     val type: String? = null,
     val countryCode: String? = null
 )
 
 data class RocketConfiguration(
     val id: Int,
-    val name: String,
-    val family: String,
-    val fullName: String,
+    val name: String?,
+    val family: String?,
+    val fullName: String?,
     val variant: String? = null
 )
 
 data class Rocket(
     val id: Int,
-    val configuration: RocketConfiguration
+    val configuration: RocketConfiguration?
 )
 
 data class Orbit(
@@ -51,8 +51,8 @@ data class Orbit(
 data class Mission(
     val id: Int,
     val name: String,
-    val description: String,
-    val type: String,
+    val description: String?,
+    val type: String?,
     val orbit: Orbit? = null
 )
 
@@ -63,11 +63,8 @@ data class Location(
 
 data class Pad(
     val id: Int,
-    val name: String,
+    val name: String?,
     val location: Location? = null,
     val latitude: Double? = null,
     val longitude: Double? = null
-) {
-    val locationName: String
-        get() = location?.name ?: ""
-}
+)

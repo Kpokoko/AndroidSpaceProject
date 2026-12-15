@@ -24,7 +24,7 @@ data class LaunchStatusDto(
 
 data class LaunchServiceProviderDto(
     val id: Int,
-    val name: String,
+    val name: String?,
     val type: LaunchServiceProviderTypeDto?
 )
 
@@ -40,7 +40,7 @@ data class RocketDto(
 
 data class RocketConfigurationDto(
     val id: Int,
-    val name: String,
+    val name: String?,
     val full_name: String?,
     val family: String?,
     val variant: String?
@@ -62,7 +62,7 @@ data class OrbitDto(
 
 data class PadDto(
     val id: Int,
-    val name: String,
+    val name: String?,
     val location: LocationDto?,
     val latitude: Double?,
     val longitude: Double?
