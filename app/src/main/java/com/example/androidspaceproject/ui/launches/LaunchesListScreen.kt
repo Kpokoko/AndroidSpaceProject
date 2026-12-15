@@ -30,19 +30,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.androidspaceproject.data.model.Launch
+import com.example.androidspaceproject.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LaunchesListScreen(
     onLaunchClick: (String) -> Unit,
-    viewModel: LaunchesListViewModel = viewModel()
+    viewModel: LaunchesListViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -89,6 +89,17 @@ fun LaunchesListScreen(
                 ) {
                     CircularProgressIndicator()
                 }
+            } else if (uiState.error != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.error ?: "Произошла ошибка",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             } else if (uiState.launches.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -126,6 +137,10 @@ fun LaunchCard(
     launch: LaunchUiModel,
     onClick: () -> Unit
 ) {
+    val providerName = launch.providerName ?: stringResource(R.string.unknown_launch_provider)
+    val rocketName = launch.rocketName ?: stringResource(R.string.unknown_rocket)
+    val padName = launch.padName ?: stringResource(R.string.unknown_launch_pad)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,7 +165,7 @@ fun LaunchCard(
             ) = createRefs()
 
             Text(
-                text = launch.providerName,
+                text = providerName,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -185,7 +200,7 @@ fun LaunchCard(
             )
 
             Text(
-                text = "Ракета: ${launch.rocketName}",
+                text = "Ракета: $rocketName",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.constrainAs(rocketRef) {
@@ -197,7 +212,7 @@ fun LaunchCard(
             )
 
             Text(
-                text = "Площадка: ${launch.padName}",
+                text = "Площадка: $padName",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

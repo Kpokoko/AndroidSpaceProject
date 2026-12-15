@@ -37,8 +37,8 @@ class MockLaunchesRepository : LaunchesRepository {
             } else {
                 list.filter { launch ->
                     launch.name.contains(query, ignoreCase = true) ||
-                            launch.launchServiceProvider.name.contains(query, ignoreCase = true) ||
-                            launch.rocket.configuration.name.contains(query, ignoreCase = true) ||
+                            launch.launchServiceProvider?.name?.contains(query, ignoreCase = true) == true ||
+                            launch.rocket?.configuration?.name?.contains(query, ignoreCase = true) == true ||
                             launch.status.name.contains(query, ignoreCase = true)
                 }
             }
